@@ -509,7 +509,7 @@ internal sealed class DANFSeNacionalReport
             return;
         }
 
-        var dest = nota.Informacoes.Dps.Informacoes.IBSCBS?.Destinatario;
+        var dest = nota.Informacoes.Dps.Informacoes.Destinatario;
         var end = dest?.Endereco;
         // Linha 1
         PdfDrawHelper.DesenharTituloBlocoInline(gfx, xMm, yMm, colW, lineH, "Destinatário da Operação");
@@ -681,10 +681,10 @@ internal sealed class DANFSeNacionalReport
         var declarado = nota.Informacoes.Dps.Informacoes.IBSCBS;
         var calculado = nota.Informacoes.IBSCBS;
         var tributos = declarado?.Valores.Tributos;
-        var cst = !string.IsNullOrWhiteSpace(tributos?.CodigoSituacaoTributaria)
+        var cst = tributos != null && !string.IsNullOrWhiteSpace(tributos.CodigoSituacaoTributaria)
             ? tributos.CodigoSituacaoTributaria
             : tributos?.GrupoIBSCBS.CodigoSituacaoTributaria;
-        var cClassTrib = !string.IsNullOrWhiteSpace(tributos?.CodigoClassificacaoTributaria)
+        var cClassTrib = tributos != null && !string.IsNullOrWhiteSpace(tributos.CodigoClassificacaoTributaria)
             ? tributos.CodigoClassificacaoTributaria
             : tributos?.GrupoIBSCBS.CodigoClassificacaoTributaria;
         var valores = calculado?.Valores;
@@ -1070,10 +1070,10 @@ internal sealed class DANFSeNacionalReport
 
     private bool PossuiTomador() => nota.Informacoes.Dps.Informacoes.Tomador != null;
     private bool DestinatarioEhProprioTomador() =>
-        nota.Informacoes.Dps.Informacoes.IBSCBS?.IndicadorDestinatario == RTCIndDest.ProprioTomador;
+        nota.Informacoes.Dps.Informacoes.IndicadorDestinatario == RTCIndDest.ProprioTomador;
 
     private bool PossuiDestinatario() =>
-        !DestinatarioEhProprioTomador() && nota.Informacoes.Dps.Informacoes.IBSCBS?.Destinatario != null;
+        !DestinatarioEhProprioTomador() && nota.Informacoes.Dps.Informacoes.Destinatario != null;
     private bool PossuiIntermediario() => nota.Informacoes.Dps.Informacoes.Intermediario != null;
 
     private sealed class LayoutAlturas
