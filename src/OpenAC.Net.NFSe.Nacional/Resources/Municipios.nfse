@@ -18,6 +18,15 @@
 						<Endereco Tipo="ConsultaExisteDps">https://sefin.producaorestrita.nfse.gov.br/SefinNacional</Endereco>
 						<Endereco Tipo="ConsultarEvento">https://sefin.producaorestrita.nfse.gov.br/SefinNacional</Endereco>
 					</Enderecos>
+					<EnderecosV102>
+						<Endereco Tipo="Enviar">https://sefin.producaorestrita.nfse.gov.br/SefinNacional</Endereco>
+						<Endereco Tipo="EnviarEvento">https://sefin.producaorestrita.nfse.gov.br/SefinNacional</Endereco>
+						<Endereco Tipo="ConsultarNsu">https://adn.producaorestrita.nfse.gov.br/contribuintes</Endereco>
+						<Endereco Tipo="ConsultarChave">https://adn.producaorestrita.nfse.gov.br/contribuintes</Endereco>
+						<Endereco Tipo="ConsultarChaveDps">https://sefin.producaorestrita.nfse.gov.br/SefinNacional</Endereco>
+						<Endereco Tipo="ConsultaExisteDps">https://sefin.producaorestrita.nfse.gov.br/SefinNacional</Endereco>
+						<Endereco Tipo="ConsultarEvento">https://sefin.producaorestrita.nfse.gov.br/SefinNacional</Endereco>
+					</EnderecosV102>
 				</Ambiente>
 				<Ambiente Tipo="1">
 					<Enderecos>
@@ -31,6 +40,15 @@
 						<Endereco Tipo="ConsultaExisteDps">https://sefin.nfse.gov.br/sefinnacional</Endereco>
 						<Endereco Tipo="ConsultarEvento">https://sefin.nfse.gov.br/sefinnacional</Endereco>
 					</Enderecos>
+					<EnderecosV102>
+						<Endereco Tipo="Enviar">https://sefin.nfse.gov.br/v2</Endereco>
+						<Endereco Tipo="EnviarEvento">https://sefin.nfse.gov.br/v2</Endereco>
+						<Endereco Tipo="ConsultarNsu">https://adn.nfse.gov.br/contribuintes</Endereco>
+						<Endereco Tipo="ConsultarChave">https://adn.nfse.gov.br/contribuintes</Endereco>
+						<Endereco Tipo="ConsultarChaveDps">https://sefin.nfse.gov.br/v2</Endereco>
+						<Endereco Tipo="ConsultaExisteDps">https://sefin.nfse.gov.br/v2</Endereco>
+						<Endereco Tipo="ConsultarEvento">https://sefin.nfse.gov.br/v2</Endereco>
+					</EnderecosV102>
 				</Ambiente>
 			</Ambientes>
 		</serviceInfo>
