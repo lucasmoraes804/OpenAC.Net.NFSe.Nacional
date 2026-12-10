@@ -88,7 +88,9 @@ public class NacionalWebservice : NFSeWebserviceBase
         if (versao != VersaoNFSe.Ve102)
             return ambiente[tipo];
 
-        if (ambiente.EnderecosV102.TryGetValue(tipo, out var url) && !string.IsNullOrWhiteSpace(url))
+        // Arquivo de municípios sem o grupo EnderecosV102 deixa a propriedade nula na desserialização.
+        var enderecos = ambiente.EnderecosV102;
+        if (enderecos != null && enderecos.TryGetValue(tipo, out var url) && !string.IsNullOrWhiteSpace(url))
             return url;
 
         throw new InvalidOperationException($"Endpoint nacional 1.02 não cadastrado para {tipo} em {ambiente.Ambiente}.");
