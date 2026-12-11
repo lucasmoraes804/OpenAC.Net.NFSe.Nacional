@@ -29,6 +29,17 @@ public interface IOpenNFSeNacionalClient
     Task<NFSeResponse<RespostaConsultaServicosMunicipais>> ConsultarServicosMunicipaisAsync(int codigoMunicipio,
         DateTime competencia, CancellationToken cancellationToken = default);
 
+    /// <summary>Consulta os parâmetros de retenção do ISSQN cadastrados pelo município para a competência informada.</summary>
+    /// <param name="codigoMunicipio">Código IBGE do município de incidência do ISSQN.</param>
+    /// <param name="competencia">Data de competência consultada.</param>
+    /// <param name="cancellationToken">Token para cancelar a operação.</param>
+    /// <returns>
+    /// Resposta com os parâmetros de retenção. Sem parâmetros para a competência, o Ambiente Nacional
+    /// responde HTTP 404 com <see cref="RespostaConsultaRetencoesMunicipais.Retencoes"/> nulo.
+    /// </returns>
+    Task<NFSeResponse<RespostaConsultaRetencoesMunicipais>> ConsultarRetencoesMunicipaisAsync(int codigoMunicipio,
+        DateTime competencia, CancellationToken cancellationToken = default);
+
     /// <summary>Consulta documentos fiscais distribuídos a partir de um NSU.</summary>
     /// <param name="nsu">Número Sequencial Único inicial da consulta.</param>
     /// <param name="cnpjCpf">CNPJ (14 dígitos) ou CPF (11 dígitos) a ser consultado. Opcional.</param>

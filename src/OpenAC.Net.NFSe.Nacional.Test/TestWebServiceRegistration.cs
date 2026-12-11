@@ -36,6 +36,8 @@ public class TestWebServiceRegistration
     {
         await Assert.That(NFSeOperationPolicies.IsIdempotent(nameof(IOpenNFSeNacionalClient.ConsultaNsuAsync)))
             .IsTrue();
+        await Assert.That(NFSeOperationPolicies.IsIdempotent(nameof(IOpenNFSeNacionalClient.ConsultarRetencoesMunicipaisAsync)))
+            .IsTrue();
         await Assert.That(NFSeOperationPolicies.IsIdempotent(nameof(IOpenNFSeNacionalClient.EnviarAsync)))
             .IsFalse();
         await Assert.That(NFSeOperationPolicies.IsIdempotent(nameof(IOpenNFSeNacionalClient.EnviarEventoAsync)))

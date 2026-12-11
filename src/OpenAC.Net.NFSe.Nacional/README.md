@@ -43,7 +43,7 @@ Console.WriteLine(resposta.Sucesso ? "DPS enviada com sucesso." : "Falha no envi
 
 Em produção, os endereços nacionais atuais com `VersaoNFSe.Ve101` usam o leiaute da NT 004, independentemente da data de emissão. Para integrar um endpoint da NT 009 v1.02, já é possível cadastrar os endereços em `NFSeEnvironment.EnderecosV102` no ambiente correspondente e selecionar `VersaoNFSe.Ve102` em `Configuracoes.Geral.Versao` e no documento. A integração v1.02 depende dos endereços e XSDs oficiais. Quando `PathSchemas` estiver preenchido, indique a pasta de XSDs do contrato selecionado.
 
-Consulte uma NFS-e por chave com `ConsultaChaveAsync` ou obtenha os documentos distribuídos pelo ADN com `ConsultaNsuAsync`. Para consultar os códigos de serviço parametrizados no município no Ambiente Nacional, use `ConsultarServicosMunicipaisAsync` com o código IBGE e a data de competência.
+Consulte uma NFS-e por chave com `ConsultaChaveAsync` ou obtenha os documentos distribuídos pelo ADN com `ConsultaNsuAsync`. Para consultar os códigos de serviço parametrizados no município no Ambiente Nacional, use `ConsultarServicosMunicipaisAsync` com o código IBGE e a data de competência. Para consultar as regras de retenção do ISSQN do município de incidência (validadas pela rejeição E0657), use `ConsultarRetencoesMunicipaisAsync` com os mesmos parâmetros; quando o município não tem parâmetros de retenção para a competência, a resposta vem com HTTP 404 e `Retencoes` nulo.
 
 Use `EnviarEventoAsync` para transmitir um evento, como o cancelamento. O envio em lote e o download do DANFSe pelo webservice dependem do provedor configurado.
 

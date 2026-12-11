@@ -145,9 +145,7 @@ public class NacionalWebservice : NFSeWebserviceBase
         var data = competencia.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         this.Log().Debug($"Webservice: [ConsultaServicosMunicipais][Envio] - {municipio} {data}");
 
-        var url = ServiceInfo[Configuracao.WebServices.Ambiente][TipoUrl.ParametrosMunicipais];
-        if (string.IsNullOrWhiteSpace(url))
-            throw OperacaoNaoSuportada(nameof(ConsultarServicosMunicipaisAsync));
+        var url = ObterUrlParametrosMunicipais() ?? throw OperacaoNaoSuportada(nameof(ConsultarServicosMunicipaisAsync));
 
         using var resposta = await SendAsync(null, HttpMethod.Get, $"{url.TrimEnd('/')}/{municipio}/{data}/servicos",
             cancellationToken: cancellationToken);
@@ -158,6 +156,39 @@ public class NacionalWebservice : NFSeWebserviceBase
 
         return NFSeResponse<RespostaConsultaServicosMunicipais>.Create("", "", corpo, resposta.IsSuccessStatusCode,
             resposta.StatusCode, RespostaConsultaServicosMunicipais.OpcoesJson);
+    }
+
+    /// <inheritdoc />
+    public override async Task<NFSeResponse<RespostaConsultaRetencoesMunicipais>> ConsultarRetencoesMunicipaisAsync(int codigoMunicipio,
+        DateTime competencia, CancellationToken cancellationToken = default)
+    {
+        var municipio = codigoMunicipio.ToString(CultureInfo.InvariantCulture);
+        var data = competencia.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        this.Log().Debug($"Webservice: [ConsultaRetencoesMunicipais][Envio] - {municipio} {data}");
+
+        var url = ObterUrlParametrosMunicipais() ?? throw OperacaoNaoSuportada(nameof(ConsultarRetencoesMunicipaisAsync));
+
+        using var resposta = await SendAsync(null, HttpMethod.Get, $"{url.TrimEnd('/')}/{municipio}/{data}/retencoes",
+            cancellationToken: cancellationToken);
+        var corpo = await LerRespostaAsync(resposta, cancellationToken);
+
+        this.Log().Debug($"Webservice: [ConsultaRetencoesMunicipais][Resposta] - {corpo}");
+        await GravarArquivoEmDiscoAsync(corpo, $"ConsultaRetencoesMunicipais-{municipio}-{data}-resp.json", "", cancellationToken);
+
+        return NFSeResponse<RespostaConsultaRetencoesMunicipais>.Create("", "", corpo, resposta.IsSuccessStatusCode,
+            resposta.StatusCode, RespostaConsultaRetencoesMunicipais.OpcoesJson);
+    }
+
+    /// <summary>
+    /// Endereço da API de parâmetros municipais do ambiente configurado, ou <c>null</c> quando o município não o tem
+    /// cadastrado. O indexador do ambiente lançaria <see cref="KeyNotFoundException"/> para o tipo ausente.
+    /// </summary>
+    private string? ObterUrlParametrosMunicipais()
+    {
+        var enderecos = ServiceInfo[Configuracao.WebServices.Ambiente].Enderecos;
+        return enderecos != null && enderecos.TryGetValue(TipoUrl.ParametrosMunicipais, out var url) && !string.IsNullOrWhiteSpace(url)
+            ? url.TrimEnd('/')
+            : null;
     }
 
     #region DFe
