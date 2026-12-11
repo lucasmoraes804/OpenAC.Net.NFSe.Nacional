@@ -205,6 +205,157 @@ public class TestRespostaHttpNacional
         await Assert.That(resposta.Resultado!.Erros.Single().Codigo).IsEqualTo("E0310");
     }
 
+    // Trecho da resposta real de Jaú (3525300) em produção: retenção pelo tomador, exceto tomador de outro município.
+    private const string RetornoRetencoesComRegra =
+        """
+        {"retencoes":{"artigoSexto":{"habilitado":true,"historico":[{"dataInicioVigencia":"2026-01-01T00:00:00","dataFimVigencia":null}]},
+        "retencoesMunicipais":[{"descricao":"A pessoa jurídica contratante, tomadora ou intermediária de serviços, estabelecida em Jaú, é responsável pelo recolhimento integral do ISSQN.",
+        "dataInicioVigencia":"2026-01-23T00:00:00","dataFimVigencia":null,"tiposRetencao":[2],
+        "servicos":[{"codigoCompleto":"01.01.01.000","historico":[{"dataInicioVigencia":"2026-01-23T00:00:00","dataFimVigencia":null}]},
+        {"codigoCompleto":"17.01.01.000","historico":[{"dataInicioVigencia":"2026-01-23T00:00:00","dataFimVigencia":"2026-06-30T00:00:00"}]}],
+        "valorServico":null,"naoAplicarPrestNaoOpt":false,"naoAplicarPrestMeEpp":false,"aplicarCPF":false,
+        "naoAplicarTomaInterMeEpp":false,"naoAplicarTomaInterEmOutroMun":true}]},
+        "mensagem":"Parâmetros de retenções para a competência recuperados com sucesso."}
+        """;
+
+    [Test]
+    public async Task ConsultaRetencoesMunicipais_ComRegra_RetornaRegraTipada()
+    {
+        var (provedor, transporte, _) = CriarProvedor(HttpStatusCode.OK, RetornoRetencoesComRegra);
+
+        var resposta = await provedor.ConsultarRetencoesMunicipaisAsync(3525300, new DateTime(2026, 12, 31));
+        var retencoes = resposta.Resultado!.Retencoes!;
+        var regra = retencoes.RetencoesMunicipais.Single();
+
+        await Assert.That(transporte.UltimaUrl).IsEqualTo("https://adn.nfse.test/parametrizacao/3525300/2026-12-31/retencoes");
+        await Assert.That(resposta.Sucesso).IsTrue();
+        await Assert.That(resposta.StatusHttp).IsEqualTo(HttpStatusCode.OK);
+        await Assert.That(retencoes.ArtigoSexto!.Habilitado).IsTrue();
+        await Assert.That(regra.DataInicioVigencia).IsEqualTo(new DateTime(2026, 1, 23));
+        await Assert.That(regra.DataFimVigencia).IsNull();
+        await Assert.That(regra.TiposRetencao.Single()).IsEqualTo(TipoRetencaoISSQN.RetidoTomador);
+        await Assert.That(regra.ValorServico).IsNull();
+        await Assert.That(regra.AplicarCpf).IsFalse();
+        await Assert.That(regra.NaoAplicarPrestadorNaoOptante).IsFalse();
+        await Assert.That(regra.NaoAplicarPrestadorMeEpp).IsFalse();
+        await Assert.That(regra.NaoAplicarTomadorIntermediarioMeEpp).IsFalse();
+        await Assert.That(regra.NaoAplicarTomadorIntermediarioOutroMunicipio).IsTrue();
+        await Assert.That(regra.Servicos[0].CodigoCompleto).IsEqualTo("01.01.01.000");
+        await Assert.That(regra.Servicos[0].CodigoTributacaoNacional).IsEqualTo("010101");
+        await Assert.That(resposta.Resultado.Mensagem).IsEqualTo("Parâmetros de retenções para a competência recuperados com sucesso.");
+    }
+
+    [Test]
+    [Arguments("010101", 2026, 12, 31, true)]
+    [Arguments("01.01.01", 2026, 12, 31, true)]
+    [Arguments("010101", 2026, 1, 23, true)]
+    [Arguments("010101", 2026, 1, 22, false)]
+    [Arguments("070201", 2026, 12, 31, false)]
+    [Arguments("170101", 2026, 6, 30, true)]
+    [Arguments("170101", 2026, 7, 1, false)]
+    public async Task ConsultaRetencoesMunicipais_AbrangeServico_RespeitaListaEVigencias(string cTribNac, int ano, int mes,
+        int dia, bool esperado)
+    {
+        var (provedor, _, _) = CriarProvedor(HttpStatusCode.OK, RetornoRetencoesComRegra);
+
+        var resposta = await provedor.ConsultarRetencoesMunicipaisAsync(3525300, new DateTime(2026, 12, 31));
+        var regra = resposta.Resultado!.Retencoes!.RetencoesMunicipais.Single();
+
+        await Assert.That(regra.AbrangeServico(cTribNac, new DateTime(ano, mes, dia, 15, 30, 0))).IsEqualTo(esperado);
+    }
+
+    [Test]
+    public async Task ConsultaRetencoesMunicipais_RegraSemServicos_AbrangeQualquerServicoVigente()
+    {
+        const string retorno =
+            """{"retencoes":{"artigoSexto":null,"retencoesMunicipais":[{"descricao":"Regra geral","dataInicioVigencia":"2026-01-01T00:00:00","dataFimVigencia":"2026-12-31T00:00:00","tiposRetencao":[2,3],"servicos":[],"valorServico":1500.50,"naoAplicarPrestNaoOpt":true,"naoAplicarPrestMeEpp":true,"aplicarCPF":true,"naoAplicarTomaInterMeEpp":true,"naoAplicarTomaInterEmOutroMun":false}]},"mensagem":"ok"}""";
+        var (provedor, _, _) = CriarProvedor(HttpStatusCode.OK, retorno);
+
+        var resposta = await provedor.ConsultarRetencoesMunicipaisAsync(3525300, new DateTime(2026, 12, 31));
+        var retencoes = resposta.Resultado!.Retencoes!;
+        var regra = retencoes.RetencoesMunicipais.Single();
+
+        await Assert.That(retencoes.ArtigoSexto).IsNull();
+        await Assert.That(regra.TiposRetencao).IsEquivalentTo(new[]
+            { TipoRetencaoISSQN.RetidoTomador, TipoRetencaoISSQN.RetidoIntermediario });
+        await Assert.That(regra.ValorServico).IsEqualTo(1500.50m);
+        await Assert.That(regra.AplicarCpf).IsTrue();
+        await Assert.That(regra.NaoAplicarPrestadorNaoOptante).IsTrue();
+        await Assert.That(regra.NaoAplicarPrestadorMeEpp).IsTrue();
+        await Assert.That(regra.NaoAplicarTomadorIntermediarioMeEpp).IsTrue();
+        await Assert.That(regra.AbrangeServico("140101", new DateTime(2026, 12, 31))).IsTrue();
+        await Assert.That(regra.AbrangeServico("140101", new DateTime(2027, 1, 1))).IsFalse();
+    }
+
+    [Test]
+    public async Task ConsultaRetencoesMunicipais_SoArtigoSexto_RetornaListaDeRegrasVazia()
+    {
+        // Resposta real do município 3506805 em produção: sem regra própria, só a retenção do art. 6º.
+        const string retorno =
+            """{"retencoes":{"artigoSexto":{"habilitado":true,"historico":[{"dataInicioVigencia":"2025-12-29T00:00:00","dataFimVigencia":null}]},"retencoesMunicipais":[]},"mensagem":"Parâmetros de retenções para a competência recuperados com sucesso."}""";
+        var (provedor, _, _) = CriarProvedor(HttpStatusCode.OK, retorno);
+
+        var resposta = await provedor.ConsultarRetencoesMunicipaisAsync(3506805, new DateTime(2026, 12, 31));
+        var retencoes = resposta.Resultado!.Retencoes!;
+
+        await Assert.That(resposta.Sucesso).IsTrue();
+        await Assert.That(retencoes.RetencoesMunicipais).IsEmpty();
+        await Assert.That(retencoes.ArtigoSexto!.Vigente(new DateTime(2025, 12, 29))).IsTrue();
+        await Assert.That(retencoes.ArtigoSexto.Vigente(new DateTime(2025, 12, 28))).IsFalse();
+    }
+
+    [Test]
+    public async Task ConsultaRetencoesMunicipais_ArtigoSextoDesabilitado_NaoFicaVigente()
+    {
+        const string retorno =
+            """{"retencoes":{"artigoSexto":{"habilitado":false,"historico":[{"dataInicioVigencia":"2025-01-01T00:00:00","dataFimVigencia":null}]},"retencoesMunicipais":[]}}""";
+        var (provedor, _, _) = CriarProvedor(HttpStatusCode.OK, retorno);
+
+        var resposta = await provedor.ConsultarRetencoesMunicipaisAsync(3506805, new DateTime(2026, 12, 31));
+
+        await Assert.That(resposta.Resultado!.Retencoes!.ArtigoSexto!.Vigente(new DateTime(2026, 12, 31))).IsFalse();
+    }
+
+    [Test]
+    public async Task ConsultaRetencoesMunicipais_SemParametros_Retorna404ComRetencoesNulas()
+    {
+        const string retorno =
+            """{"retencoes":null,"mensagem":"Parâmetros de retenções municipais não encontrados para a competência."}""";
+        var (provedor, _, _) = CriarProvedor(HttpStatusCode.NotFound, retorno);
+
+        var resposta = await provedor.ConsultarRetencoesMunicipaisAsync(3550308, new DateTime(2026, 12, 31));
+
+        await Assert.That(resposta.Sucesso).IsFalse();
+        await Assert.That(resposta.StatusHttp).IsEqualTo(HttpStatusCode.NotFound);
+        await Assert.That(resposta.Resultado!.Retencoes).IsNull();
+        await Assert.That(resposta.Resultado.Mensagem)
+            .IsEqualTo("Parâmetros de retenções municipais não encontrados para a competência.");
+    }
+
+    [Test]
+    public async Task ConsultaRetencoesMunicipais_AmbienteSemUrlDeParametros_LancaNaoSuportadoSemChamarServidor()
+    {
+        var (provedor, transporte, configuracao) = CriarProvedor(HttpStatusCode.OK, RetornoRetencoesComRegra);
+        configuracao.WebServices.Ambiente = DFeTipoAmbiente.Producao;
+
+        await Assert.That(async () => { await provedor.ConsultarRetencoesMunicipaisAsync(3525300, new DateTime(2026, 12, 31)); })
+            .Throws<NotSupportedException>();
+        await Assert.That(transporte.UltimaUrl).IsNull();
+    }
+
+    [Test]
+    public async Task ConsultaRetencoesMunicipais_TipoRetencaoDesconhecido_NaoDesserializa()
+    {
+        const string retorno =
+            """{"retencoes":{"artigoSexto":null,"retencoesMunicipais":[{"descricao":"x","dataInicioVigencia":"2026-01-01T00:00:00","tiposRetencao":[9],"servicos":[]}]}}""";
+        var (provedor, _, _) = CriarProvedor(HttpStatusCode.OK, retorno);
+
+        var resposta = await provedor.ConsultarRetencoesMunicipaisAsync(3550308, new DateTime(2026, 12, 31));
+
+        await Assert.That(resposta.Resultado).IsNull();
+        await Assert.That(resposta.JsonRetorno).IsEqualTo(retorno);
+    }
+
     private static (NacionalWebservice provedor, TransporteFalso transporte, ConfiguracaoNFSe configuracao) CriarProvedor(HttpStatusCode status,
         string corpo, bool assinarXml = true)
     {

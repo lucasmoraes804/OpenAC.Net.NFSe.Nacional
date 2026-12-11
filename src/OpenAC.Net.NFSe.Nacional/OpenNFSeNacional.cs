@@ -76,6 +76,30 @@ public sealed class OpenNFSeNacional : IOpenNFSeNacionalClient, IOpenLog
         }
     }
 
+    /// <summary>Consulta os parâmetros de retenção do ISSQN cadastrados pelo município para a competência informada.</summary>
+    /// <param name="codigoMunicipio">Código IBGE do município de incidência do ISSQN.</param>
+    /// <param name="competencia">Data de competência consultada.</param>
+    /// <param name="cancellationToken">Token para cancelar a operação.</param>
+    /// <returns>
+    /// Resposta com os parâmetros de retenção. Sem parâmetros para a competência, o Ambiente Nacional
+    /// responde HTTP 404 com <see cref="RespostaConsultaRetencoesMunicipais.Retencoes"/> nulo.
+    /// </returns>
+    public Task<NFSeResponse<RespostaConsultaRetencoesMunicipais>> ConsultarRetencoesMunicipaisAsync(int codigoMunicipio,
+        DateTime competencia, CancellationToken cancellationToken = default)
+    {
+        var provider = NFSeServiceManager.Instance.GetProvider(Configuracoes);
+
+        try
+        {
+            return provider.ConsultarRetencoesMunicipaisAsync(codigoMunicipio, competencia, cancellationToken);
+        }
+        catch (Exception exception)
+        {
+            this.Log().Error("[ConsultaRetencoesMunicipais]", exception);
+            throw;
+        }
+    }
+
     /// <summary>
     /// Recepciona a DPS e gera a NFS-e de forma assíncrona.
     /// </summary>

@@ -113,6 +113,11 @@ internal sealed class OpenNFSeNacionalWebClient(
         ExecuteAsync(nameof(ConsultarServicosMunicipaisAsync), cancellationToken,
             (p, ct) => p.ConsultarServicosMunicipaisAsync(codigoMunicipio, competencia, ct));
 
+    public Task<NFSeResponse<RespostaConsultaRetencoesMunicipais>> ConsultarRetencoesMunicipaisAsync(int codigoMunicipio,
+        DateTime competencia, CancellationToken cancellationToken = default) =>
+        ExecuteAsync(nameof(ConsultarRetencoesMunicipaisAsync), cancellationToken,
+            (p, ct) => p.ConsultarRetencoesMunicipaisAsync(codigoMunicipio, competencia, ct));
+
     public Task<NFSeResponse<RespostaConsultaDFe>> ConsultaNsuAsync(int nsu, string? cnpjCpf = null,
         CancellationToken cancellationToken = default) =>
         ExecuteAsync(nameof(ConsultaNsuAsync), cancellationToken, (p, ct) => p.ConsultaNsuAsync(nsu, cnpjCpf, ct));

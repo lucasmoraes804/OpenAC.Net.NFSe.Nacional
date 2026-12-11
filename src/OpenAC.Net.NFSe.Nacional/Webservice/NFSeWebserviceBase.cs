@@ -119,6 +119,15 @@ public abstract class NFSeWebserviceBase : DFeHttpServiceClient, IOpenLog
         DateTime competencia, CancellationToken cancellationToken = default) =>
         throw OperacaoNaoSuportada(nameof(ConsultarServicosMunicipaisAsync));
 
+    /// <summary>Consulta os parâmetros de retenção do ISSQN cadastrados pelo município para a competência informada.</summary>
+    /// <param name="codigoMunicipio">Código IBGE do município de incidência do ISSQN.</param>
+    /// <param name="competencia">Data de competência consultada.</param>
+    /// <param name="cancellationToken">Token para cancelar a operação.</param>
+    /// <returns>Resposta com os parâmetros de retenção do município.</returns>
+    public virtual Task<NFSeResponse<RespostaConsultaRetencoesMunicipais>> ConsultarRetencoesMunicipaisAsync(int codigoMunicipio,
+        DateTime competencia, CancellationToken cancellationToken = default) =>
+        throw OperacaoNaoSuportada(nameof(ConsultarRetencoesMunicipaisAsync));
+
     /// <summary>
     /// Distribui os DF-e para contribuintes relacionados à NFS-e.
     /// </summary>
