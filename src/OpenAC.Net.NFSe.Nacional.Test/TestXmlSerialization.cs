@@ -846,6 +846,203 @@ public class TestXmlSerialization
         await Assert.That(nfseLida.Informacoes.Valores.ValorLiquido).IsEqualTo(4750.00m);
     }
 
+    /// <summary>
+    /// Uma NFS-e nos leiautes 1.01/1.02 não traz os campos do Simples Nacional nem o emitRepres da NT 009
+    /// (Anexo VI v1.04.02): a leitura continua igual e os campos novos ficam nulos.
+    /// </summary>
+    [Test]
+    public async Task NotaFiscalServico_SemCamposNT009_LeituraMantemValoresECamposNovosNulos()
+    {
+        var xml = MontarNFSeComIBSCBS().GetXml();
+
+        await Assert.That(xml).DoesNotContain("gTribSN");
+        await Assert.That(xml).DoesNotContain("vReceitaBrutaSN");
+        await Assert.That(xml).DoesNotContain("emitRepres");
+        await Assert.That(xml).DoesNotContain("regApIBSCBSSN");
+        await Assert.That(xml).DoesNotContain("cAtvSN");
+
+        var lida = NotaFiscalServico.Load(xml).Informacoes;
+
+        await Assert.That(lida.EmitenteRepresentante).IsNull();
+        await Assert.That(lida.IBSCBS!.Valores!.ValorReceitaBrutaSN).IsNull();
+        await Assert.That(lida.IBSCBS.Totais.TributacaoSimplesNacional).IsNull();
+        await Assert.That(lida.Dps.Informacoes.Prestador.Regime.RegimeApuracaoIBSCBS).IsNull();
+        await Assert.That(lida.Dps.Informacoes.Servico.Informacoes.CodAtividadeSimplesNacional).IsNull();
+        await Assert.That(lida.Dps.Informacoes.TipoNFSeDebito).IsNull();
+        await Assert.That(lida.Dps.Informacoes.TipoNFSeCredito).IsNull();
+        await Assert.That(lida.Dps.Informacoes.FinalidadeNFSe).IsEqualTo(RTCFinNFSe.Regular);
+
+        await Assert.That(lida.Emitente.CNPJ).IsEqualTo("12ABC678000199");
+        await Assert.That(lida.IBSCBS.Valores.ValorBaseCalculo).IsEqualTo(2000m);
+        await Assert.That(lida.IBSCBS.Totais.ValorTotalNF).IsEqualTo(2021m);
+        await Assert.That(lida.IBSCBS.Totais.TotalCBS!.ValorCBS).IsEqualTo(18m);
+        await Assert.That(lida.Dps.Informacoes.Prestador.Regime.RegimeApuracao)
+            .IsEqualTo(RegimeApuracao.TributosFederaisMunicipalSN);
+        await Assert.That(lida.Dps.Informacoes.Servico.Informacoes.CodTributacaoNacional).IsEqualTo("010101");
+    }
+
+    /// <summary>
+    /// Campos da NT 009 (Anexo VI v1.04.02) na NFS-e: emitRepres logo após emit, vReceitaBrutaSN antes de uf
+    /// e gTribSN como último grupo de totCIBS, e a leitura devolve os valores.
+    /// </summary>
+    [Test]
+    public async Task NotaFiscalServico_ComCamposNT009_SerializaNaOrdemDoLeiauteELeValores()
+    {
+        var nfse = MontarNFSeComIBSCBS();
+        nfse.Informacoes.EmitenteRepresentante = new EmitenteRepresentanteNFSe
+        {
+            TipoRepresentacao = TipoRepresentacaoEmitente.Procurador,
+            CPF = "12345678909"
+        };
+        nfse.Informacoes.IBSCBS!.Valores!.ValorReceitaBrutaSN = 1950.50m;
+        nfse.Informacoes.IBSCBS.Totais.TributacaoCompraGovernamental = new RTCTotalTribCompraGov();
+        nfse.Informacoes.IBSCBS.Totais.TributacaoSimplesNacional = new RTCTotalTribSN
+        {
+            PercentualIBSSN = 0.10m,
+            ValorIBSSN = 1.95m,
+            PercentualCBSSN = 0.90m,
+            ValorCBSSN = 17.55m
+        };
+
+        var xml = nfse.GetXml();
+        XNamespace ns = "http://www.sped.fazenda.gov.br/nfse";
+        var inf = XElement.Parse(xml).Element(ns + "infNFSe")!;
+
+        await Assert.That(inf.Element(ns + "emit")!.ElementsAfterSelf().First().Name.LocalName).IsEqualTo("emitRepres");
+        await Assert.That(inf.Element(ns + "emitRepres")!.Element(ns + "indRepres")!.Value).IsEqualTo("3");
+
+        var valores = inf.Element(ns + "IBSCBS")!.Element(ns + "valores")!;
+        await Assert.That(valores.Element(ns + "vReceitaBrutaSN")!.Value).IsEqualTo("1950.50");
+        await Assert.That(valores.Element(ns + "vReceitaBrutaSN")!.ElementsAfterSelf().First().Name.LocalName).IsEqualTo("uf");
+
+        var totais = inf.Element(ns + "IBSCBS")!.Element(ns + "totCIBS")!;
+        await Assert.That(totais.Elements().Last().Name.LocalName).IsEqualTo("gTribSN");
+        await Assert.That(totais.Element(ns + "gTribCompraGov")!.ElementsAfterSelf().First().Name.LocalName).IsEqualTo("gTribSN");
+        await Assert.That(totais.Element(ns + "gTribSN")!.Elements().Select(x => x.Name.LocalName))
+            .IsEquivalentTo(new[] { "pIBSSN", "vIBSSN", "pCBSSN", "vCBSSN" });
+
+        var lida = NotaFiscalServico.Load(xml).Informacoes;
+
+        await Assert.That(lida.EmitenteRepresentante!.TipoRepresentacao).IsEqualTo(TipoRepresentacaoEmitente.Procurador);
+        await Assert.That(lida.EmitenteRepresentante.CPF).IsEqualTo("12345678909");
+        await Assert.That(lida.IBSCBS!.Valores!.ValorReceitaBrutaSN).IsEqualTo(1950.50m);
+        var sn = lida.IBSCBS.Totais.TributacaoSimplesNacional!;
+        await Assert.That(sn.PercentualIBSSN).IsEqualTo(0.10m);
+        await Assert.That(sn.ValorIBSSN).IsEqualTo(1.95m);
+        await Assert.That(sn.PercentualCBSSN).IsEqualTo(0.90m);
+        await Assert.That(sn.ValorCBSSN).IsEqualTo(17.55m);
+    }
+
+    /// <summary>
+    /// gTribSN com CBS pelo SN e IBS pelo regime regular (regApIBSCBSSN = 2): pIBSSN e vIBSSN não vêm e ficam nulos.
+    /// </summary>
+    [Test]
+    public async Task NotaFiscalServico_GTribSNSemIBS_LeIBSNulo()
+    {
+        var nfse = MontarNFSeComIBSCBS();
+        nfse.Informacoes.IBSCBS!.Totais.TributacaoSimplesNacional = new RTCTotalTribSN
+        {
+            PercentualCBSSN = 0.90m,
+            ValorCBSSN = 17.55m
+        };
+
+        var xml = nfse.GetXml();
+        await Assert.That(xml).DoesNotContain("pIBSSN");
+        await Assert.That(xml).DoesNotContain("vIBSSN");
+
+        var sn = NotaFiscalServico.Load(xml).Informacoes.IBSCBS!.Totais.TributacaoSimplesNacional!;
+        await Assert.That(sn.PercentualIBSSN).IsNull();
+        await Assert.That(sn.ValorIBSSN).IsNull();
+        await Assert.That(sn.ValorCBSSN).IsEqualTo(17.55m);
+    }
+
+    private static NotaFiscalServico MontarNFSeComIBSCBS() => new()
+    {
+        Versao = "1.01",
+        Informacoes = new InfNFSe
+        {
+            Id = "NFS3550308212ABC67800019900001000000000012345",
+            NumeroNFSe = 12345,
+            LocalEmissao = "São Paulo",
+            CodLocalIncidencia = "3550308",
+            LocalIncidencia = "São Paulo",
+            DescricaoTributoNacional = "Serviços de TI",
+            AmbienteGerador = AmbienteGerador.Nacional,
+            SituacaoNFSe = StatusNFSe.Gerada,
+            DhProcessamento = new DateTimeOffset(2026, 12, 15, 10, 0, 0, TimeSpan.FromHours(-3)),
+            Emitente = new EmitenteNFSe
+            {
+                CNPJ = "12ABC678000199",
+                RazaoSocial = "Prestador NFS-e Ltda",
+                Endereco = new EnderecoEmitente
+                {
+                    Logradouro = "Rua Central",
+                    Numero = "50",
+                    Bairro = "Centro",
+                    CodMunicipio = "3550308",
+                    UF = "SP",
+                    CEP = "01001000"
+                }
+            },
+            Valores = new ValoresNFSe
+            {
+                ValorBc = 2000m,
+                ValorLiquido = 2000m
+            },
+            IBSCBS = new RTCIBSCBS
+            {
+                CodigoLocalidadeIncidencia = "3550308",
+                DescricaoLocalidadeIncidencia = "São Paulo",
+                Valores = new RTCValoresIBSCBS
+                {
+                    ValorBaseCalculo = 2000m,
+                    Federal = new RTCValoresIBSCBSFederal { PercentualCBS = 0.90m, PercentualAliquotaEfetivaCBS = 0.90m },
+                    Estado = new RTCValoresIBSCBSUf { PercentualIBSUf = 0.10m, PercentualAliquotaEfetivaUf = 0.10m },
+                    Municipio = new RTCValoresIBSCBSMunicipio { PercentualIBSMunicipal = 0m, PercentualAliquotaEfetivaMunicipal = 0m }
+                },
+                Totais = new RTCTotalCIBS
+                {
+                    ValorTotalNF = 2021m,
+                    TotalCBS = new RTCTotalCBS { ValorCBS = 18m },
+                    TotalIBS = new RTCTotalIBS { ValorTotalIBS = 3m }
+                }
+            },
+            Dps = new Dps
+            {
+                Versao = VersaoNFSe.Ve101,
+                Informacoes = new InfDps
+                {
+                    TipoAmbiente = DFeTipoAmbiente.Homologacao,
+                    DhEmissao = new DateTimeOffset(2026, 12, 15, 9, 0, 0, TimeSpan.FromHours(-3)),
+                    LocalidadeEmitente = "3550308",
+                    Serie = "1",
+                    NumeroDps = "10",
+                    Competencia = new DateTime(2026, 12, 15),
+                    TipoEmitente = EmitenteDps.Prestador,
+                    Prestador = new PrestadorDps
+                    {
+                        CNPJ = "12ABC678000199",
+                        Regime = new RegimeTributario
+                        {
+                            OptanteSimplesNacional = OptanteSimplesNacional.OptanteMEEPP,
+                            RegimeApuracao = RegimeApuracao.TributosFederaisMunicipalSN,
+                            RegimeEspecial = RegimeEspecial.Nenhum
+                        }
+                    },
+                    Servico = new ServicoNFSe
+                    {
+                        Localidade = new LocalidadeNFSe { CodMunicipioPrestacao = "3550308" },
+                        Informacoes = new InformacoesServico
+                        {
+                            CodTributacaoNacional = "010101",
+                            Descricao = "Servico de desenvolvimento de software"
+                        }
+                    }
+                }
+            }
+        }
+    };
+
     #endregion NotaFiscalServico Tests
 
     #region Modelos Isolados Tests

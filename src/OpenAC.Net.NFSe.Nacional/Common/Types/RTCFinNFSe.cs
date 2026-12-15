@@ -42,5 +42,19 @@ public enum RTCFinNFSe
     ///0 - NFS-e regular.
     /// </summary>
     [DFeEnum("0")]
-    Regular
+    Regular,
+
+    /// <summary>
+    /// 1 - NFS-e de crédito (nota de ajuste, NT 009). O XSD 1.01 ainda aceita só o valor 0 na DPS;
+    /// existe para a leitura de NFS-e emitidas no leiaute novo.
+    /// </summary>
+    [DFeEnum("1")]
+    Credito,
+
+    /// <summary>
+    /// 2 - NFS-e de débito (nota de ajuste, NT 009). O XSD 1.01 ainda aceita só o valor 0 na DPS;
+    /// existe para a leitura de NFS-e emitidas no leiaute novo.
+    /// </summary>
+    [DFeEnum("2")]
+    Debito
 }

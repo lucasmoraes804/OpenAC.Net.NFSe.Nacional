@@ -328,6 +328,302 @@ public class TestSchemaV101
         await Assert.That(validoHomolog).IsTrue().Because(string.Join(" | ", errosHomolog));
     }
 
+    /// <summary>
+    /// regApIBSCBSSN e cAtvSN (NT 009, Anexo VI v1.04.02) são opcionais: sem valor ficam fora do XML e a DPS de um
+    /// optante do Simples continua válida nos XSD 1.01 de homologação e de produção, que ainda não os conhecem.
+    /// </summary>
+    [Test]
+    [Arguments(DFeTipoAmbiente.Homologacao)]
+    [Arguments(DFeTipoAmbiente.Producao)]
+    public async Task Dps_OptanteSimplesSemCamposNT009_ValidaNoSchemaAtual(DFeTipoAmbiente ambiente)
+    {
+        var dps = MontarDpsOptanteSimples();
+        dps.Informacoes.TipoAmbiente = ambiente;
+        dps.GerarId();
+
+        var xml = dps.GetXml();
+
+        await Assert.That(xml).DoesNotContain("regApIBSCBSSN");
+        await Assert.That(xml).DoesNotContain("cAtvSN");
+
+        var schema = ambiente == DFeTipoAmbiente.Producao ? CaminhoSchemaDpsProducao : CaminhoSchemaDps;
+        var valido = XmlSchemaValidation.ValidarXml(XmlSemAssinatura(xml), schema, out var erros, out _);
+        await Assert.That(valido).IsTrue().Because(string.Join(" | ", erros));
+    }
+
+    /// <summary>
+    /// Preenchidos, os campos saem na posição do leiaute (regApIBSCBSSN logo após regApTribSN; cAtvSN entre cNBS e
+    /// cIntContrib, com 2 dígitos) e a leitura os devolve.
+    /// </summary>
+    [Test]
+    public async Task Dps_ComCamposNT009_SerializaNaOrdemDoLeiauteELe()
+    {
+        var dps = MontarDpsOptanteSimples();
+        dps.Informacoes.Prestador.Regime.RegimeApuracaoIBSCBS = RegimeApuracaoIBSCBS.CBSPeloSNIBSRegular;
+        dps.Informacoes.Servico.Informacoes.CodNBS = "101010000";
+        dps.Informacoes.Servico.Informacoes.CodAtividadeSimplesNacional = "7";
+        dps.Informacoes.Servico.Informacoes.CodInterno = "INT01";
+        dps.GerarId();
+
+        var xml = dps.GetXml();
+        var documento = XElement.Parse(xml);
+
+        var regTrib = documento.Descendants().Single(e => e.Name.LocalName == "regTrib");
+        await Assert.That(string.Join(",", regTrib.Elements().Select(e => e.Name.LocalName)))
+            .IsEqualTo("opSimpNac,regApTribSN,regApIBSCBSSN,regEspTrib");
+        await Assert.That(regTrib.Elements().Single(e => e.Name.LocalName == "regApIBSCBSSN").Value).IsEqualTo("2");
+
+        var cServ = documento.Descendants().Single(e => e.Name.LocalName == "cServ");
+        await Assert.That(string.Join(",", cServ.Elements().Select(e => e.Name.LocalName)))
+            .IsEqualTo("cTribNac,cTribMun,cNBS,cAtvSN,cIntContrib,xDescServ");
+        await Assert.That(cServ.Elements().Single(e => e.Name.LocalName == "cAtvSN").Value).IsEqualTo("07");
+
+        var lida = Dps.Load(xml).Informacoes;
+        await Assert.That(lida.Prestador.Regime.RegimeApuracaoIBSCBS).IsEqualTo(RegimeApuracaoIBSCBS.CBSPeloSNIBSRegular);
+        await Assert.That(lida.Servico.Informacoes.CodAtividadeSimplesNacional).IsEqualTo("07");
+    }
+
+    /// <summary>
+    /// Enquanto o XSD com a NT 009 (Anexo VI v1.04.02) não é publicado, a DPS com os campos novos preenchidos é
+    /// recusada pela validação local. Quando o schema oficial for incluído, este teste deve passar a validar.
+    /// </summary>
+    [Test]
+    public async Task Dps_ComCamposNT009_AindaRecusadaPeloSchemaHomologacaoAtual()
+    {
+        var dps = MontarDpsOptanteSimples();
+        dps.Informacoes.Prestador.Regime.RegimeApuracaoIBSCBS = RegimeApuracaoIBSCBS.IBSCBSPeloSN;
+        dps.Informacoes.Servico.Informacoes.CodAtividadeSimplesNacional = "07";
+        dps.GerarId();
+
+        var valido = XmlSchemaValidation.ValidarXml(XmlSemAssinatura(dps.GetXml()), CaminhoSchemaDps, out var erros, out _);
+
+        await Assert.That(valido).IsFalse();
+        await Assert.That(string.Join(" | ", erros)).Contains("regApIBSCBSSN");
+    }
+
+    /// <summary>
+    /// xPed e gItemPed já constam do XSD 1.01 (TCInfoCompl): saem entre docRef e xInfComp e validam nos schemas
+    /// de homologação e de produção.
+    /// </summary>
+    [Test]
+    [Arguments(DFeTipoAmbiente.Homologacao)]
+    [Arguments(DFeTipoAmbiente.Producao)]
+    public async Task InfoCompl_ComPedidoEItens_SerializaNaOrdemEValidaNoSchemaAtual(DFeTipoAmbiente ambiente)
+    {
+        var dps = MontarDps();
+        dps.Informacoes.TipoAmbiente = ambiente;
+        dps.Informacoes.Servico.InformacoesComplementares = new InformacoesComplementares
+        {
+            DocRef = "CONTRATO-15",
+            NumeroPedido = "PC-2026/0042",
+            ItensPedido = ["10", "20"],
+            Informacoes = "Observacao livre"
+        };
+        dps.GerarId();
+
+        var xml = dps.GetXml();
+
+        var infoCompl = XElement.Parse(xml).Descendants().Single(e => e.Name.LocalName == "infoCompl");
+        await Assert.That(string.Join(",", infoCompl.Elements().Select(e => e.Name.LocalName)))
+            .IsEqualTo("docRef,xPed,gItemPed,xInfComp");
+        await Assert.That(infoCompl.Elements().Single(e => e.Name.LocalName == "gItemPed").Elements().Select(e => e.Value))
+            .IsEquivalentTo(new[] { "10", "20" });
+
+        var schema = ambiente == DFeTipoAmbiente.Producao ? CaminhoSchemaDpsProducao : CaminhoSchemaDps;
+        var valido = XmlSchemaValidation.ValidarXml(XmlSemAssinatura(xml), schema, out var erros, out _);
+        await Assert.That(valido).IsTrue().Because(string.Join(" | ", erros));
+
+        var lida = Dps.Load(xml).Informacoes.Servico.InformacoesComplementares!;
+        await Assert.That(lida.NumeroPedido).IsEqualTo("PC-2026/0042");
+        await Assert.That(lida.ItensPedido!).IsEquivalentTo(new[] { "10", "20" });
+    }
+
+    /// <summary>
+    /// Com os grupos da NT 009 ainda ausentes do XSD (notas de ajuste, ZFM/ALC, doação, estorno, pagamento
+    /// antecipado e pagamentos vinculados) nulos, a DPS com IBS/CBS continua igual e válida no XSD de homologação.
+    /// </summary>
+    [Test]
+    public async Task IBSCBS_SemGruposNovosNT009_NaoSerializaEValidaNoSchemaHomologacao()
+    {
+        var dps = MontarDpsIBSCBS();
+        dps.GerarId();
+
+        var xml = dps.GetXml();
+
+        foreach (var tag in new[] { "tpNFSeDebito", "tpNFSeCredito", "indZFMALC", "indDoacao", "gIBSCBSAjuste",
+                     "gEstornoCred", "gPagAntecipado", "gPgtoVinc", "gIBSCBS" })
+            await Assert.That(xml).DoesNotContain(tag);
+
+        var valido = XmlSchemaValidation.ValidarXml(XmlSemAssinatura(xml), CaminhoSchemaDps, out var erros, out _);
+        await Assert.That(valido).IsTrue().Because(string.Join(" | ", erros));
+    }
+
+    /// <summary>
+    /// Preenchidos, os campos da NT 009 saem na ordem do Anexo VI v1.04.02 e voltam na leitura. Basta um dos grupos
+    /// novos para que gIBSCBS seja gerado.
+    /// </summary>
+    [Test]
+    public async Task IBSCBS_ComGruposNovosNT009_SerializaNaOrdemDoLeiauteELe()
+    {
+        var chaveAntecipada = "3550308" + "2" + "2" + CnpjAlfanumericoPrestador + new string('7', 26);
+        var dps = MontarDpsIBSCBS();
+        dps.Informacoes.TipoNFSeDebito = RTCTpNFSeDebito.TransferenciaCreditoSucessao;
+        var ibscbs = dps.Informacoes.IBSCBS!;
+        ibscbs.IndicadorZFMALC = RTCIndZFMALC.Sim;
+        ibscbs.TipoEnteGovernamental = RTCTpEnteGov.Municipio;
+        ibscbs.IndicadorDoacao = RTCIndDoacao.Doacao;
+        ibscbs.PagamentosVinculados =
+        [
+            new RTCInfoPgto
+            {
+                NumeroPagamento = 1,
+                IdTransacao = "E1234567820261215ABCDEF",
+                MeioPagamento = RTCTpMeioPgto.PixDinamico,
+                CNPJRecebedor = "12.ABC.678/0001-99",
+                CNPJBasePSP = "00000000"
+            }
+        ];
+        var grupo = ibscbs.Valores.Tributos.GrupoIBSCBS;
+        grupo.GrupoAjuste = new RTCInfoTributosAjuste { ValorIBS = 12.34m, ValorCBS = 56.78m };
+        grupo.GrupoEstornoCredito = new RTCInfoTributosEstornoCred { ValorIBSEstorno = 1.10m, ValorCBSEstorno = 2.20m };
+        grupo.PagamentoAntecipado = [chaveAntecipada];
+        dps.GerarId();
+
+        var xml = dps.GetXml();
+        var documento = XElement.Parse(xml);
+
+        var infDps = documento.Descendants().Single(e => e.Name.LocalName == "infDPS");
+        var nomesInfDps = infDps.Elements().Select(e => e.Name.LocalName).ToList();
+        await Assert.That(nomesInfDps.IndexOf("tpNFSeDebito")).IsEqualTo(nomesInfDps.IndexOf("finNFSe") + 1);
+        await Assert.That(infDps.Elements().Single(e => e.Name.LocalName == "tpNFSeDebito").Value).IsEqualTo("05");
+
+        var ibscbsXml = infDps.Elements().Single(e => e.Name.LocalName == "IBSCBS");
+        await Assert.That(string.Join(",", ibscbsXml.Elements().Select(e => e.Name.LocalName)))
+            .IsEqualTo("indFinal,cIndOp,indZFMALC,tpEnteGov,indDoacao,valores,gPgtoVinc");
+
+        var gIbsCbs = ibscbsXml.Descendants().Single(e => e.Name.LocalName == "gIBSCBS");
+        await Assert.That(string.Join(",", gIbsCbs.Elements().Select(e => e.Name.LocalName)))
+            .IsEqualTo("gIBSCBSAjuste,gEstornoCred,gPagAntecipado");
+
+        var pagAntecipado = gIbsCbs.Elements().Single(e => e.Name.LocalName == "gPagAntecipado");
+        await Assert.That(pagAntecipado.Elements().Select(e => e.Name.LocalName + "=" + e.Value))
+            .IsEquivalentTo(new[] { "refNFSe=" + chaveAntecipada });
+
+        var pgtoVinc = ibscbsXml.Elements().Single(e => e.Name.LocalName == "gPgtoVinc");
+        await Assert.That(pgtoVinc.Elements().Select(e => e.Name.LocalName)).IsEquivalentTo(new[] { "pgto" });
+        var pgto = pgtoVinc.Elements().Single();
+        await Assert.That(string.Join(",", pgto.Elements().Select(e => e.Name.LocalName)))
+            .IsEqualTo("nPag,idTransacao,tpMeioPgto,CNPJReceb,CNPJBasePSP");
+        await Assert.That(pgto.Elements().Single(e => e.Name.LocalName == "tpMeioPgto").Value).IsEqualTo("17");
+        await Assert.That(pgto.Elements().Single(e => e.Name.LocalName == "CNPJReceb").Value).IsEqualTo(CnpjAlfanumericoPrestador);
+
+        var lida = Dps.Load(xml).Informacoes;
+        await Assert.That(lida.TipoNFSeDebito).IsEqualTo(RTCTpNFSeDebito.TransferenciaCreditoSucessao);
+        await Assert.That(lida.IBSCBS!.IndicadorZFMALC).IsEqualTo(RTCIndZFMALC.Sim);
+        await Assert.That(lida.IBSCBS.IndicadorDoacao).IsEqualTo(RTCIndDoacao.Doacao);
+        var pagamento = lida.IBSCBS.PagamentosVinculados!.Single();
+        await Assert.That(pagamento.NumeroPagamento).IsEqualTo(1);
+        await Assert.That(pagamento.MeioPagamento).IsEqualTo(RTCTpMeioPgto.PixDinamico);
+        await Assert.That(pagamento.CNPJBasePSP).IsEqualTo("00000000");
+        var grupoLido = lida.IBSCBS.Valores.Tributos.GrupoIBSCBS;
+        await Assert.That(grupoLido.GrupoAjuste!.ValorIBS).IsEqualTo(12.34m);
+        await Assert.That(grupoLido.GrupoAjuste.ValorCBS).IsEqualTo(56.78m);
+        await Assert.That(grupoLido.GrupoEstornoCredito!.ValorIBSEstorno).IsEqualTo(1.10m);
+        await Assert.That(grupoLido.GrupoEstornoCredito.ValorCBSEstorno).IsEqualTo(2.20m);
+        await Assert.That(grupoLido.PagamentoAntecipado!).IsEquivalentTo(new[] { chaveAntecipada });
+    }
+
+    /// <summary>
+    /// Uma DPS de nota de ajuste (finNFSe 1 ou 2) e com os novos tipos de ajuste de base de cálculo (1, 3 e 4) é lida;
+    /// antes esses valores derrubavam a leitura do enum.
+    /// </summary>
+    [Test]
+    [Arguments("1", "01", "tpNFSeCredito", "1")]
+    [Arguments("2", "06", "tpNFSeDebito", "3")]
+    [Arguments("2", "04", "tpNFSeDebito", "4")]
+    public async Task Leitura_ValoresNovosDeDominioNT009_LeEnums(string finNFSe, string tipoAjuste, string tagTipo, string tpAjusteBC)
+    {
+        var dps = MontarDps();
+        dps.Informacoes.IBSCBS = new RTCInfoIBSCBS
+        {
+            IndicadorUsoFinal = RTCIndFinal.Nao,
+            CodigoIndicadorOperacao = "100301",
+            Valores = new RTCInfoValoresIBSCBS
+            {
+                Tributos = new RTCInfoTributosIBSCBS { CodigoSituacaoTributaria = "000", CodigoClassificacaoTributaria = "000001" }
+            }
+        };
+        dps.Informacoes.Valores.ValoresAjusteBC = new ValoresAjusteBC
+        {
+            Documentos =
+            [
+                new DocumentoAjusteBC
+                {
+                    TipoAjusteBC = RTCTpAjusteBC.Materiais,
+                    ValorTotalDocumento = 150.00m,
+                    ValorAjusteAplicado = 100.00m,
+                    DataEmissaoDocumento = DateTime.Today,
+                    DocumentoOutro = new RTCListaDocOutro { NumeroDocumento = "1", DescricaoDocumento = "Recibo" }
+                }
+            ]
+        };
+        dps.GerarId();
+
+        var documento = XElement.Parse(dps.GetXml());
+        var ns = documento.Name.Namespace;
+        var finalidade = documento.Descendants(ns + "finNFSe").Single();
+        finalidade.Value = finNFSe;
+        finalidade.AddAfterSelf(new XElement(ns + tagTipo, tipoAjuste));
+        documento.Descendants(ns + "tpAjusteBC").Single().Value = tpAjusteBC;
+
+        var lida = Dps.Load(documento.ToString()).Informacoes;
+
+        await Assert.That(lida.FinalidadeNFSe).IsEqualTo(finNFSe == "1" ? RTCFinNFSe.Credito : RTCFinNFSe.Debito);
+        if (tagTipo == "tpNFSeCredito")
+            await Assert.That(lida.TipoNFSeCredito).IsEqualTo(RTCTpNFSeCredito.MultaJuros);
+        else
+            await Assert.That(lida.TipoNFSeDebito).IsEqualTo(tipoAjuste == "06" ? RTCTpNFSeDebito.PagamentoAntecipado : RTCTpNFSeDebito.MultaJuros);
+
+        var esperado = tpAjusteBC switch
+        {
+            "1" => RTCTpAjusteBC.AlimentacaoBebidasFrigobar,
+            "3" => RTCTpAjusteBC.ProducaoExterna,
+            _ => RTCTpAjusteBC.ReembolsoDespesas
+        };
+        await Assert.That(lida.Valores.ValoresAjusteBC!.Documentos!.Single().TipoAjusteBC).IsEqualTo(esperado);
+    }
+
+    private static Dps MontarDpsIBSCBS()
+    {
+        var dps = MontarDps();
+        dps.Informacoes.IBSCBS = new RTCInfoIBSCBS
+        {
+            IndicadorUsoFinal = RTCIndFinal.Nao,
+            CodigoIndicadorOperacao = "100301",
+            Valores = new RTCInfoValoresIBSCBS
+            {
+                Tributos = new RTCInfoTributosIBSCBS
+                {
+                    CodigoSituacaoTributaria = "000",
+                    CodigoClassificacaoTributaria = "000001"
+                }
+            }
+        };
+        return dps;
+    }
+
+    private static Dps MontarDpsOptanteSimples()
+    {
+        var dps = MontarDps();
+        dps.Informacoes.Prestador.Regime = new RegimeTributario
+        {
+            OptanteSimplesNacional = OptanteSimplesNacional.OptanteMEEPP,
+            RegimeApuracao = RegimeApuracao.TributosFederaisMunicipalSN,
+            RegimeEspecial = RegimeEspecial.Nenhum
+        };
+        return dps;
+    }
+
     [Test]
     public async Task IBSCBS_ComLocacaoImovel_UnidadesImobiliarias_EBensMoveis_ValidaNoSchemaHomologacao()
     {

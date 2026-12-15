@@ -56,6 +56,12 @@ public sealed partial class RegimeTributario
     public RegimeApuracao? RegimeApuracao { get; set; }
 
     /// <summary>
+    /// Regime de apuração do IBS e da CBS pelo Simples Nacional (NT 009). Fora do XML quando nulo.
+    /// </summary>
+    [DFeElement(TipoCampo.Enum, "regApIBSCBSSN", Ocorrencia = Ocorrencia.NaoObrigatoria)]
+    public RegimeApuracaoIBSCBS? RegimeApuracaoIBSCBS { get; set; }
+
+    /// <summary>
     /// Regime especial tributário do prestador.
     /// </summary>
     [DFeElement(TipoCampo.Enum, "regEspTrib", Ocorrencia = Ocorrencia.Obrigatoria)]

@@ -86,30 +86,42 @@ public sealed partial class RTCInfoIBSCBS : DFeParentItem<RTCInfoIBSCBS, InfDps>
     public string CodigoIndicadorOperacao { get; set; } = string.Empty;
 
     /// <summary>
+    /// Indicador de fornecimento favorecido com alíquota zero de CBS, arts. 451 e 466 da LC 214/2025 (indZFMALC, NT 009).
+    /// </summary>
+    [DFeElement(TipoCampo.Enum, "indZFMALC", Ocorrencia = Ocorrencia.NaoObrigatoria, Ordem = 4)]
+    public RTCIndZFMALC? IndicadorZFMALC { get; set; }
+
+    /// <summary>
     /// Tipo de Operação com Entes Governamentais ou outros serviços sobre bens imóveis (tpOper).
     /// TSRTCTpOper.
     /// </summary>
-    [DFeElement(TipoCampo.Enum, "tpOper", Ocorrencia = Ocorrencia.NaoObrigatoria, Ordem = 4)]
+    [DFeElement(TipoCampo.Enum, "tpOper", Ocorrencia = Ocorrencia.NaoObrigatoria, Ordem = 5)]
     public RTCTpOper? TipoOperacao { get; set; }
 
     /// <summary>
     /// Grupo de NFS-e referenciadas (gRefNFSe).
     /// </summary>
-    [DFeElement("gRefNFSe", Ocorrencia = Ocorrencia.NaoObrigatoria, Ordem = 5)]
+    [DFeElement("gRefNFSe", Ocorrencia = Ocorrencia.NaoObrigatoria, Ordem = 6)]
     public InfoRefNFSe? ReferenciasNFSe { get; set; }
 
     /// <summary>
     /// Tipo de ente governamental (tpEnteGov).
     /// TSRTCTpEnteGov.
     /// </summary>
-    [DFeElement(TipoCampo.Enum, "tpEnteGov", Ocorrencia = Ocorrencia.NaoObrigatoria, Ordem = 6)]
+    [DFeElement(TipoCampo.Enum, "tpEnteGov", Ocorrencia = Ocorrencia.NaoObrigatoria, Ordem = 7)]
     public RTCTpEnteGov? TipoEnteGovernamental { get; set; }
+
+    /// <summary>
+    /// Indicador de operação de doação (indDoacao, NT 009).
+    /// </summary>
+    [DFeElement(TipoCampo.Enum, "indDoacao", Ocorrencia = Ocorrencia.NaoObrigatoria, Ordem = 8)]
+    public RTCIndDoacao? IndicadorDoacao { get; set; }
 
     /// <summary>
     /// A respeito do Destinatário dos serviços (indDest).
     /// TSRTCIndDest.
     /// </summary>
-    [DFeElement(TipoCampo.Enum, "indDest", Ocorrencia = Ocorrencia.Obrigatoria, Ordem = 7)]
+    [DFeElement(TipoCampo.Enum, "indDest", Ocorrencia = Ocorrencia.Obrigatoria, Ordem = 9)]
     public RTCIndDest IndicadorDestinatario
     {
         get => Parent?.IndicadorDestinatarioRaiz ?? field;
@@ -119,7 +131,7 @@ public sealed partial class RTCInfoIBSCBS : DFeParentItem<RTCInfoIBSCBS, InfDps>
     /// <summary>
     /// Grupo de informações relativas ao Destinatário (dest).
     /// </summary>
-    [DFeElement("dest", Ocorrencia = Ocorrencia.NaoObrigatoria, Ordem = 8)]
+    [DFeElement("dest", Ocorrencia = Ocorrencia.NaoObrigatoria, Ordem = 10)]
     public RTCInfoDest? Destinatario
     {
         get => Parent?.DestinatarioRaiz ?? field;
@@ -129,7 +141,7 @@ public sealed partial class RTCInfoIBSCBS : DFeParentItem<RTCInfoIBSCBS, InfDps>
     /// <summary>
     /// Grupo de informações de operações relacionadas a bens imóveis, exceto obras (imovel).
     /// </summary>
-    [DFeElement("imovel", Ocorrencia = Ocorrencia.NaoObrigatoria, Ordem = 9)]
+    [DFeElement("imovel", Ocorrencia = Ocorrencia.NaoObrigatoria, Ordem = 11)]
     public RTCInfoImovel? Imovel
     {
         get => imovel;
@@ -145,19 +157,19 @@ public sealed partial class RTCInfoIBSCBS : DFeParentItem<RTCInfoIBSCBS, InfDps>
     /// <summary>
     /// Grupo de informações relativas aos bens móveis objetos de locação (bensMoveis).
     /// </summary>
-    [DFeCollection("bensMoveis", MinSize = 0, MaxSize = 1000, Ocorrencia = Ocorrencia.NaoObrigatoria, Ordem = 10)]
+    [DFeCollection("bensMoveis", MinSize = 0, MaxSize = 1000, Ocorrencia = Ocorrencia.NaoObrigatoria, Ordem = 12)]
     public List<RTCInfoBensMoveis> BensMoveis { get; set; } = new();
 
     /// <summary>
     /// Dados das operações condominiais do código de tributação nacional 99.05.01.
     /// </summary>
-    [DFeElement("condominios", Ocorrencia = Ocorrencia.NaoObrigatoria, Ordem = 11)]
+    [DFeElement("condominios", Ocorrencia = Ocorrencia.NaoObrigatoria, Ordem = 13)]
     public RTCInfoCondominios? Condominios { get; set; }
 
     /// <summary>
     /// Grupo de informações relativas aos valores do serviço prestado para IBS e CBS (valores).
     /// </summary>
-    [DFeElement("valores", Ocorrencia = Ocorrencia.Obrigatoria, Ordem = 12)]
+    [DFeElement("valores", Ocorrencia = Ocorrencia.Obrigatoria, Ordem = 14)]
     public RTCInfoValoresIBSCBS Valores
     {
         get => valores;
@@ -169,6 +181,13 @@ public sealed partial class RTCInfoIBSCBS : DFeParentItem<RTCInfoIBSCBS, InfDps>
                 valores.Parent = Parent;
         }
     }
+
+    /// <summary>
+    /// Vinculação da NFS-e com as transações de pagamento (gPgtoVinc, NT 009).
+    /// </summary>
+    [DFeCollection("gPgtoVinc", MinSize = 1, MaxSize = 99, Ocorrencia = Ocorrencia.NaoObrigatoria, Ordem = 15)]
+    [DFeItem(typeof(RTCInfoPgto), "pgto")]
+    public List<RTCInfoPgto>? PagamentosVinculados { get; set; }
 
     /// <inheritdoc />
     protected override void OnParentChanged()
@@ -186,6 +205,8 @@ public sealed partial class RTCInfoIBSCBS : DFeParentItem<RTCInfoIBSCBS, InfDps>
     internal bool ShouldSerializeFinalidadeNFSe() => !(Parent?.UsarLeiauteNt009 ?? true);
 
     internal bool ShouldSerializeCondominios() => Parent?.UsarLeiauteNacionalNt009 ?? true;
+
+    internal bool ShouldSerializePagamentosVinculados() => PagamentosVinculados is { Count: > 0 };
 
     /// <summary>
     /// Indica se a lista de bens móveis deve ser serializada.

@@ -152,6 +152,12 @@ public sealed partial class InfNFSe
     public EmitenteNFSe Emitente { get; set; } = new();
     
     /// <summary>
+    /// Dados da emissão por representação do emitente (emitRepres, NT 009).
+    /// </summary>
+    [DFeElement("emitRepres", Ocorrencia = Ocorrencia.NaoObrigatoria)]
+    public EmitenteRepresentanteNFSe? EmitenteRepresentante { get; set; }
+    
+    /// <summary>
     /// Valores da NFSe.
     /// </summary>
     [DFeElement("valores", Ocorrencia = Ocorrencia.Obrigatoria)]

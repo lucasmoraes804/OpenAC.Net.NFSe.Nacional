@@ -54,6 +54,13 @@ public enum OptanteSimplesNacional
     /// Optante pelo Simples Nacional - ME/EPP.
     /// </summary>
     [DFeEnum("3")]
-    OptanteMEEPP
+    OptanteMEEPP,
+
+    /// <summary>
+    /// Opção pelo Simples Nacional pendente (NT 009). O XSD 1.01 ainda não aceita este valor na DPS;
+    /// existe para a leitura de NFS-e emitidas no leiaute novo.
+    /// </summary>
+    [DFeEnum("4")]
+    OptantePendente
 }
 
