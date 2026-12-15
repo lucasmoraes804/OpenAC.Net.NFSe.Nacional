@@ -1017,7 +1017,13 @@ internal sealed class DANFSeNacionalReport
             ? dps.Informacoes.FinalidadeNFSe
             : dps.Informacoes.IBSCBS?.FinalidadeNFSe;
 
-        return finalidade == RTCFinNFSe.Regular ? "NFS-e regular" : "-";
+        return finalidade switch
+        {
+            RTCFinNFSe.Regular => "NFS-e regular",
+            RTCFinNFSe.Credito => "NFS-e de crédito",
+            RTCFinNFSe.Debito => "NFS-e de débito",
+            _ => "-"
+        };
     }
 
     private static string ObterDescricaoEmitente(EmitenteDps emitente) => emitente switch
@@ -1056,6 +1062,7 @@ internal sealed class DANFSeNacionalReport
         OptanteSimplesNacional.NaoOptante => "Não Optante",
         OptanteSimplesNacional.OptanteMEEPP => "Optante - ME ou EPP",
         OptanteSimplesNacional.OptanteMEI => "Optante - MEI",
+        OptanteSimplesNacional.OptantePendente => "Optante Pendente",
         _ => opcao.ToString()
     };
 

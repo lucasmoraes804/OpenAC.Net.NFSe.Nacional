@@ -114,5 +114,26 @@ public enum RTCTpAjusteBC
     /// 199 - Outros reembolsos ou ressarcimentos recebidos por valores pagos relativos a operações por conta e ordem de terceiro.
     /// </summary>
     [DFeEnum("199")]
-    OutrosReembolsosRessarcimentos
+    OutrosReembolsosRessarcimentos,
+
+    /// <summary>
+    /// 1 - Alimentação e bebidas/frigobar (NT 009). O XSD 1.01 ainda não aceita este valor na DPS;
+    /// existe para a leitura de NFS-e emitidas no leiaute novo.
+    /// </summary>
+    [DFeEnum("1")]
+    AlimentacaoBebidasFrigobar,
+
+    /// <summary>
+    /// 3 - Produção externa (NT 009). O XSD 1.01 ainda não aceita este valor na DPS;
+    /// existe para a leitura de NFS-e emitidas no leiaute novo.
+    /// </summary>
+    [DFeEnum("3")]
+    ProducaoExterna,
+
+    /// <summary>
+    /// 4 - Reembolso de despesas (NT 009). O XSD 1.01 ainda não aceita este valor na DPS;
+    /// existe para a leitura de NFS-e emitidas no leiaute novo.
+    /// </summary>
+    [DFeEnum("4")]
+    ReembolsoDespesas
 }

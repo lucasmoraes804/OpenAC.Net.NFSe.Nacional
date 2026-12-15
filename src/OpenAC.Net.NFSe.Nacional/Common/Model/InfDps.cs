@@ -155,6 +155,18 @@ public sealed partial class InfDps : DFeParentItem<InfDps, Dps>
     }
 
     /// <summary>
+    /// Tipo da NFS-e de ajuste de débito (tpNFSeDebito, NT 009). Informado só quando finNFSe = 2; fora do XML quando nulo.
+    /// </summary>
+    [DFeElement(TipoCampo.Enum, "tpNFSeDebito", Ocorrencia = Ocorrencia.NaoObrigatoria)]
+    public RTCTpNFSeDebito? TipoNFSeDebito { get; set; }
+
+    /// <summary>
+    /// Tipo da NFS-e de ajuste de crédito (tpNFSeCredito, NT 009). Informado só quando finNFSe = 1; fora do XML quando nulo.
+    /// </summary>
+    [DFeElement(TipoCampo.Enum, "tpNFSeCredito", Ocorrencia = Ocorrencia.NaoObrigatoria)]
+    public RTCTpNFSeCredito? TipoNFSeCredito { get; set; }
+
+    /// <summary>
     /// Chave de Acesso da NFS-e rejeitada pelo Tomador/Intermediário.
     /// </summary>
     [DFeElement(TipoCampo.Str, "chNFSeRej", Min = 50, Max = 50, Ocorrencia = Ocorrencia.NaoObrigatoria)]

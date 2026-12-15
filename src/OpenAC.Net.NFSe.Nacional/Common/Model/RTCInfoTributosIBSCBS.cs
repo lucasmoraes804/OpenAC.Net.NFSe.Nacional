@@ -104,7 +104,10 @@ public sealed partial class RTCInfoTributosIBSCBS : DFeParentItem<RTCInfoTributo
             return true;
 
         return !string.IsNullOrEmpty(GrupoIBSCBS.CodigoCreditoPresumido) ||
+               GrupoIBSCBS.GrupoAjuste != null ||
                GrupoIBSCBS.GrupoTributacaoRegular != null ||
-               GrupoIBSCBS.GrupoDiferimento != null;
+               GrupoIBSCBS.GrupoDiferimento != null ||
+               GrupoIBSCBS.GrupoEstornoCredito != null ||
+               GrupoIBSCBS.PagamentoAntecipado is { Count: > 0 };
     }
 }

@@ -12,6 +12,7 @@
 // </copyright>
 // ***********************************************************************
 
+using System.Collections.Generic;
 using OpenAC.Net.DFe.Core.Attributes;
 using OpenAC.Net.DFe.Core.Collection;
 using OpenAC.Net.DFe.Core.Serializer;
@@ -42,18 +43,39 @@ public sealed partial class RTCInfoTributosSitClas : DFeParentItem<RTCInfoTribut
     public string? CodigoCreditoPresumido { get; set; }
 
     /// <summary>
+    /// Valores do IBS e da CBS a ajustar nas notas de ajuste (gIBSCBSAjuste, NT 009).
+    /// </summary>
+    [DFeElement("gIBSCBSAjuste", Ocorrencia = Ocorrencia.NaoObrigatoria, Ordem = 4)]
+    public RTCInfoTributosAjuste? GrupoAjuste { get; set; }
+
+    /// <summary>
     /// Grupo de informações da Tributação Regular.
     /// </summary>
-    [DFeElement("gTribRegular", Ocorrencia = Ocorrencia.NaoObrigatoria, Ordem = 4)]
+    [DFeElement("gTribRegular", Ocorrencia = Ocorrencia.NaoObrigatoria, Ordem = 5)]
     public RTCInfoTributosTribRegular? GrupoTributacaoRegular { get; set; }
 
     /// <summary>
     /// Grupo de informações relacionadas ao diferimento para IBS e CBS.
     /// </summary>
-    [DFeElement("gDif", Ocorrencia = Ocorrencia.NaoObrigatoria, Ordem = 5)]
+    [DFeElement("gDif", Ocorrencia = Ocorrencia.NaoObrigatoria, Ordem = 6)]
     public RTCInfoTributosDif? GrupoDiferimento { get; set; }
+
+    /// <summary>
+    /// Estorno de créditos do IBS e da CBS (gEstornoCred, NT 009).
+    /// </summary>
+    [DFeElement("gEstornoCred", Ocorrencia = Ocorrencia.NaoObrigatoria, Ordem = 7)]
+    public RTCInfoTributosEstornoCred? GrupoEstornoCredito { get; set; }
+
+    /// <summary>
+    /// NFS-e de pagamento antecipado referenciadas para abatimento (gPagAntecipado, NT 009).
+    /// </summary>
+    [DFeCollection("gPagAntecipado", MinSize = 1, MaxSize = 99, Ocorrencia = Ocorrencia.NaoObrigatoria, Ordem = 8)]
+    [DFeItem(typeof(string), "refNFSe")]
+    public List<string>? PagamentoAntecipado { get; set; }
 
     internal bool ShouldSerializeCodigoSituacaoTributaria() => !(Parent?.UsarLeiauteNt009 ?? true);
 
     internal bool ShouldSerializeCodigoClassificacaoTributaria() => !(Parent?.UsarLeiauteNt009 ?? true);
+
+    internal bool ShouldSerializePagamentoAntecipado() => PagamentoAntecipado is { Count: > 0 };
 }

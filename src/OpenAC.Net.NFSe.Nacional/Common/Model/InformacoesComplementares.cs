@@ -29,6 +29,7 @@
 // <summary></summary>
 // ***********************************************************************
 
+using System.Collections.Generic;
 using OpenAC.Net.DFe.Core.Attributes;
 using OpenAC.Net.DFe.Core.Serializer;
 
@@ -52,8 +53,23 @@ public sealed partial class InformacoesComplementares
     public string? DocRef { get; set; }
     
     /// <summary>
+    /// Número do pedido, ordem de compra, ordem de serviço ou projeto que autoriza a prestação (xPed).
+    /// </summary>
+    [DFeElement(TipoCampo.Str, "xPed", Min = 1, Max = 60, Ocorrencia = Ocorrencia.NaoObrigatoria)]
+    public string? NumeroPedido { get; set; }
+
+    /// <summary>
+    /// Itens do pedido informado em xPed (gItemPed).
+    /// </summary>
+    [DFeCollection("gItemPed", MinSize = 1, MaxSize = 99, Ocorrencia = Ocorrencia.NaoObrigatoria)]
+    [DFeItem(typeof(string), "xItemPed")]
+    public List<string>? ItensPedido { get; set; }
+
+    /// <summary>
     /// Informações complementares.
     /// </summary>
     [DFeElement(TipoCampo.Str, "xInfComp", Min = 1, Max = 2000, Ocorrencia = Ocorrencia.NaoObrigatoria)]
     public string? Informacoes { get; set; }
+
+    internal bool ShouldSerializeItensPedido() => ItensPedido is { Count: > 0 };
 }

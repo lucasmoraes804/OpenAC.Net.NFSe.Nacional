@@ -67,5 +67,11 @@ public sealed partial class RTCTotalCIBS
     /// </summary>
     [DFeElement("gTribCompraGov", Ocorrencia = Ocorrencia.NaoObrigatoria)]
     public RTCTotalTribCompraGov? TributacaoCompraGovernamental { get; set; }
+
+    /// <summary>
+    /// Composição do IBS/CBS do optante do Simples Nacional (gTribSN, NT 009).
+    /// </summary>
+    [DFeElement("gTribSN", Ocorrencia = Ocorrencia.NaoObrigatoria)]
+    public RTCTotalTribSN? TributacaoSimplesNacional { get; set; }
 }
 

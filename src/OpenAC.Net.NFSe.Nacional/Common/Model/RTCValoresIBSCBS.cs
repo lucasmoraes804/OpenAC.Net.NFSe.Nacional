@@ -57,6 +57,12 @@ public sealed partial class RTCValoresIBSCBS
     public decimal? ValorCalcAjusteBCIBSCBS { get; set; }
 
     /// <summary>
+    /// Valor da receita bruta para o optante do Simples Nacional (vReceitaBrutaSN, NT 009).
+    /// </summary>
+    [DFeElement(TipoCampo.De2, "vReceitaBrutaSN", Min = 4, Max = 18, Ocorrencia = Ocorrencia.NaoObrigatoria)]
+    public decimal? ValorReceitaBrutaSN { get; set; }
+
+    /// <summary>
     /// Valor monetario relativo a reembolso, repasse ou ressarcimento (layout anterior).
     /// </summary>
     [DFeElement(TipoCampo.De2, "vCalcReeRepRes", Min = 4, Max = 18, Ocorrencia = Ocorrencia.NaoObrigatoria)]
